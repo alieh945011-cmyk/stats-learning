@@ -97,6 +97,7 @@
             display: flex;
             gap: 10px;
             margin-top: 15px;
+            flex-wrap: wrap;
         }
 
         .input-group {
@@ -107,16 +108,23 @@
             flex-wrap: wrap;
         }
 
-        input[type="text"], input[type="number"] {
+        input[type="text"], input[type="number"], textarea {
             flex: 1;
             min-width: 200px;
             padding: 12px;
             border: 2px solid #ddd;
             border-radius: 8px;
             font-size: 16px;
+            font-family: 'Malgun Gothic', sans-serif;
         }
 
-        input:focus {
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+            width: 100%;
+        }
+
+        input:focus, textarea:focus {
             outline: none;
             border-color: #667eea;
         }
@@ -133,7 +141,7 @@
             transition: all 0.3s;
         }
 
-        button:hover {
+        button:hover:not(:disabled) {
             background: #764ba2;
             transform: translateY(-2px);
         }
@@ -158,6 +166,79 @@
 
         .btn-edit:hover {
             background: #e0a800;
+        }
+
+        .input-method-selector {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .method-card {
+            background: white;
+            border: 3px solid #ddd;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .method-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .method-card.active {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .method-card .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .method-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .method-card p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .paste-area {
+            background: white;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .paste-instruction {
+            background: #e7f5ff;
+            border-left: 4px solid #339af0;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+
+        .paste-instruction strong {
+            color: #339af0;
+        }
+
+        .load-data-btn {
+            width: 100%;
+            background: #51cf66;
+            margin-top: 10px;
+        }
+
+        .load-data-btn:hover {
+            background: #40c057;
         }
 
         .data-list {
@@ -323,7 +404,7 @@
         }
 
         .hidden {
-            display: none;
+            display: none !important;
         }
 
         .chatbot-section {
@@ -376,27 +457,6 @@
             padding: 15px;
             border-radius: 10px;
             margin-top: 10px;
-        }
-
-        .example-topics {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .example-topic {
-            background: #e9ecef;
-            padding: 8px 15px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: all 0.3s;
-        }
-
-        .example-topic:hover {
-            background: #667eea;
-            color: white;
         }
 
         .team-selector {
@@ -475,45 +535,70 @@
             </div>
         </div>
 
-        <!-- 2단계: 주제 입력 -->
+        <!-- 2단계: 데이터 입력 방식 선택 -->
         <div class="section hidden" id="step2">
-            <h2>2단계: 조사 주제 정하기</h2>
-            <input type="text" id="topicInput" placeholder="예: 우리 반 키, 일주일 운동 시간" />
-            <div class="example-topics">
-                <span class="example-topic" onclick="setTopic('우리 반 키')">우리 반 키</span>
-                <span class="example-topic" onclick="setTopic('일주일 운동 시간')">일주일 운동 시간</span>
-                <span class="example-topic" onclick="setTopic('하루 스마트폰 사용 시간')">하루 스마트폰 사용 시간</span>
+            <h2>2단계: 데이터 입력하기</h2>
+            
+            <div class="input-method-selector">
+                <div class="method-card" onclick="selectInputMethod('manual')">
+                    <div class="icon">✍️</div>
+                    <h3>직접 입력</h3>
+                    <p>데이터를 하나씩<br>직접 입력합니다</p>
+                </div>
+                <div class="method-card" onclick="selectInputMethod('paste')">
+                    <div class="icon">📋</div>
+                    <h3>붙여넣기</h3>
+                    <p>구글 시트에서<br>복사해서 붙여넣기</p>
+                </div>
             </div>
+
+            <!-- 직접 입력 영역 -->
+            <div id="manualInput" class="hidden">
+                <div class="input-group">
+                    <input type="number" id="dataInput" placeholder="숫자를 입력하세요" step="any" />
+                    <button onclick="addData()">추가</button>
+                    <button onclick="showHint('data')" style="background: #ffc107;">💡 힌트</button>
+                </div>
+                <div id="hintData" class="hint-box hidden">
+                    <strong>💡 데이터 입력 힌트:</strong><br>
+                    조사한 결과를 하나씩 입력하세요. 정수나 소수 모두 가능합니다!<br>
+                    예: 165, 170.5, 168, 175...
+                </div>
+            </div>
+
+            <!-- 붙여넣기 영역 -->
+            <div id="pasteInput" class="hidden">
+                <div class="paste-instruction">
+                    <strong>📋 사용 방법:</strong><br>
+                    1. 구글 시트에서 데이터 열을 드래그하여 선택<br>
+                    2. Ctrl+C (복사)<br>
+                    3. 아래 상자를 클릭하고 Ctrl+V (붙여넣기)<br>
+                    4. "데이터 불러오기" 버튼 클릭
+                </div>
+                <div class="paste-area">
+                    <textarea id="pasteTextarea" placeholder="여기에 구글 시트의 데이터를 붙여넣으세요...
+
+예시:
+165
+170
+168.5
+172
+180"></textarea>
+                </div>
+                <button onclick="loadPastedData()" class="load-data-btn">📥 데이터 불러오기</button>
+            </div>
+
+            <div class="data-list" id="dataList"></div>
+            
             <div class="button-group">
                 <button class="btn-back" onclick="goBack(1)">← 이전</button>
-                <button onclick="confirmTopic()">주제 확정</button>
-            </div>
-        </div>
-
-        <!-- 3단계: 데이터 입력 -->
-        <div class="section hidden" id="step3">
-            <h2>3단계: 데이터 입력하기</h2>
-            <p id="topicDisplay" style="margin-bottom: 15px; font-weight: bold;"></p>
-            <div class="input-group">
-                <input type="number" id="dataInput" placeholder="숫자를 입력하세요" step="any" />
-                <button onclick="addData()">추가</button>
-                <button onclick="showHint('data')" style="background: #ffc107;">💡 힌트</button>
-            </div>
-            <div id="hintData" class="hint-box hidden">
-                <strong>💡 데이터 입력 힌트:</strong><br>
-                조사한 결과를 하나씩 입력하세요. 정수나 소수 모두 가능합니다!<br>
-                예: 165, 170.5, 168, 175...
-            </div>
-            <div class="data-list" id="dataList"></div>
-            <div class="button-group">
-                <button class="btn-back" onclick="goBack(2)">← 이전</button>
                 <button onclick="confirmData()" id="confirmDataBtn" disabled>데이터 입력 완료</button>
             </div>
         </div>
 
-        <!-- 4단계: 대푯값 계산 -->
-        <div class="section hidden" id="step4">
-            <h2>4단계: 대푯값 알아보기</h2>
+        <!-- 3단계: 대푯값 계산 -->
+        <div class="section hidden" id="step3">
+            <h2>3단계: 대푯값 알아보기</h2>
             <p style="margin-bottom: 15px;">각 대푯값을 어떻게 구하는지 맞춰보세요!</p>
             
             <div class="stat-buttons">
@@ -570,14 +655,14 @@
             </div>
 
             <div class="button-group">
-                <button class="btn-back" onclick="goBack(3)">← 이전</button>
+                <button class="btn-back" onclick="goBack(2)">← 이전</button>
                 <button class="btn-edit" onclick="editData()">📝 데이터 수정</button>
             </div>
         </div>
 
-        <!-- 5단계: AI 챗봇 -->
-        <div class="section hidden" id="step5">
-            <h2>5단계: AI와 대화하며 생각 정리하기</h2>
+        <!-- 4단계: AI 챗봇 -->
+        <div class="section hidden" id="step4">
+            <h2>4단계: AI와 대화하며 생각 정리하기</h2>
             <div class="chatbot-section">
                 <div class="chat-messages" id="chatMessages"></div>
                 <div class="chat-input-group">
@@ -586,7 +671,7 @@
                 </div>
             </div>
             <div class="button-group" style="margin-top: 15px;">
-                <button class="btn-back" onclick="goBack(4)">← 이전</button>
+                <button class="btn-back" onclick="goBack(3)">← 이전</button>
                 <button onclick="finishActivity()" style="background: #51cf66;">✅ 활동 완료</button>
             </div>
         </div>
@@ -601,12 +686,12 @@
 
     <script>
         // ========== 전역 변수 ==========
-        const OPENAI_API_KEY = 'YOUR_API_KEY_HERE'; // ⚠️ 여기에 ChatGPT API 키를 입력하세요
+        const OPENAI_API_KEY = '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'; // ⚠️ 여기에 ChatGPT API 키를 입력하세요
         
         let currentTeam = 0;
         let currentStep = 1;
-        let topic = '';
         let dataArray = [];
+        let inputMethod = '';
         let completedStats = {
             mean: false,
             median: false,
@@ -650,7 +735,7 @@
         // ========== 단계 이동 ==========
         function goToStep(step) {
             // 모든 단계 숨기기
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= 4; i++) {
                 document.getElementById('step' + i).classList.add('hidden');
             }
             
@@ -659,26 +744,32 @@
             currentStep = step;
             
             // 진행도 업데이트
-            updateProgress(step * 20);
+            updateProgress(step * 25);
         }
 
-        // ========== 주제 설정 ==========
-        function setTopic(exampleTopic) {
-            document.getElementById('topicInput').value = exampleTopic;
-        }
-
-        function confirmTopic() {
-            topic = document.getElementById('topicInput').value.trim();
-            if (!topic) {
-                showPopup('주제를 입력해주세요!', 'error');
-                return;
-            }
+        // ========== 입력 방식 선택 ==========
+        function selectInputMethod(method) {
+            inputMethod = method;
             
-            document.getElementById('topicDisplay').textContent = `📝 주제: ${topic}`;
-            goToStep(3);
+            // 모든 카드 비활성화
+            document.querySelectorAll('.method-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            // 선택한 카드 활성화
+            event.target.closest('.method-card').classList.add('active');
+            
+            // 입력 영역 표시/숨김
+            if (method === 'manual') {
+                document.getElementById('manualInput').classList.remove('hidden');
+                document.getElementById('pasteInput').classList.add('hidden');
+            } else if (method === 'paste') {
+                document.getElementById('manualInput').classList.add('hidden');
+                document.getElementById('pasteInput').classList.remove('hidden');
+            }
         }
 
-        // ========== 데이터 입력 ==========
+        // ========== 직접 데이터 입력 ==========
         function addData() {
             const input = document.getElementById('dataInput');
             const value = parseFloat(input.value);
@@ -700,6 +791,46 @@
             }
         }
 
+        // ========== 붙여넣기 데이터 불러오기 ==========
+        function loadPastedData() {
+            const textarea = document.getElementById('pasteTextarea');
+            const text = textarea.value.trim();
+            
+            if (!text) {
+                showPopup('데이터를 붙여넣어주세요!', 'error');
+                return;
+            }
+            
+            // 줄바꿈, 쉼표, 탭 등으로 구분된 데이터 파싱
+            const lines = text.split(/[\n\r,\t]+/);
+            const newData = [];
+            
+            for (let line of lines) {
+                line = line.trim();
+                if (line) {
+                    const value = parseFloat(line);
+                    if (!isNaN(value)) {
+                        newData.push(value);
+                    }
+                }
+            }
+            
+            if (newData.length === 0) {
+                showPopup('올바른 숫자 데이터가 없습니다!', 'error');
+                return;
+            }
+            
+            dataArray = newData;
+            renderDataList();
+            
+            // 완료 버튼 활성화
+            if (dataArray.length >= 3) {
+                document.getElementById('confirmDataBtn').disabled = false;
+            }
+            
+            showPopup(`${dataArray.length}개의 데이터를 불러왔습니다!`, 'success');
+        }
+
         function removeData(index) {
             dataArray.splice(index, 1);
             renderDataList();
@@ -712,6 +843,15 @@
         function renderDataList() {
             const list = document.getElementById('dataList');
             list.innerHTML = '';
+            
+            if (dataArray.length > 0) {
+                const title = document.createElement('p');
+                title.style.fontWeight = 'bold';
+                title.style.marginTop = '15px';
+                title.textContent = `입력된 데이터 (${dataArray.length}개):`;
+                list.appendChild(title);
+            }
+            
             dataArray.forEach((value, index) => {
                 const chip = document.createElement('div');
                 chip.className = 'data-chip';
@@ -729,11 +869,11 @@
                 return;
             }
             
-            goToStep(4);
+            goToStep(3);
         }
 
         function editData() {
-            goToStep(3);
+            goToStep(2);
         }
 
         // ========== 퀴즈 시작 ==========
@@ -894,7 +1034,7 @@
             selectedBestStat = stat;
             
             // 다음 단계로 (AI 챗봇)
-            goToStep(5);
+            goToStep(4);
             initChatbot();
         }
 
@@ -1046,8 +1186,8 @@ AI가 추천한 대푯값: ${statNames[recommendedStat]}
         // ========== 데이터 저장 ==========
         function saveTeamData() {
             teamData[currentTeam] = {
-                topic: topic,
                 data: dataArray,
+                inputMethod: inputMethod,
                 mean: calculatedValues.mean,
                 median: calculatedValues.median,
                 mode: calculatedValues.mode,
@@ -1083,9 +1223,15 @@ AI가 추천한 대푯값: ${statNames[recommendedStat]}
                         'mode': '최빈값'
                     };
                     
+                    const methodNames = {
+                        'manual': '직접 입력',
+                        'paste': '붙여넣기'
+                    };
+                    
                     html += `
                         <div class="team-data">
-                            <h3>${i}조 - ${team.topic}</h3>
+                            <h3>${i}조</h3>
+                            <p><strong>입력 방식:</strong> ${methodNames[team.inputMethod] || '미선택'}</p>
                             <p><strong>데이터:</strong> ${team.data.join(', ')}</p>
                             <p><strong>평균:</strong> ${team.mean ? team.mean.toFixed(2) : '미계산'}</p>
                             <p><strong>중앙값:</strong> ${team.median ? team.median.toFixed(2) : '미계산'}</p>
@@ -1114,17 +1260,23 @@ AI가 추천한 대푯값: ${statNames[recommendedStat]}
 
         // ========== Enter 키 이벤트 ==========
         document.addEventListener('DOMContentLoaded', function() {
-            document.getElementById('chatInput').addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') {
-                    sendMessage();
-                }
-            });
+            const chatInput = document.getElementById('chatInput');
+            if (chatInput) {
+                chatInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        sendMessage();
+                    }
+                });
+            }
 
-            document.getElementById('dataInput').addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') {
-                    addData();
-                }
-            });
+            const dataInput = document.getElementById('dataInput');
+            if (dataInput) {
+                dataInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        addData();
+                    }
+                });
+            }
         });
     </script>
 </body>
